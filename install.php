@@ -44,9 +44,9 @@ $checks = [
   <div class="card">
     <h2 style="font-size:18px">الخطوات التالية</h2>
     <ol class="muted" style="padding-inline-start:20px">
-      <li>افتح <a href="index.php">صفحة الحجز</a> — تُنشأ قاعدة البيانات والبيانات الافتراضية تلقائياً (وضع SQLite).</li>
-      <li>ادخل لوحة الإدارة من <a href="admin/login.php">admin/login.php</a> — المستخدم <code>admin</code> وكلمة المرور <code>admin123</code>.</li>
-      <li>غيّر كلمة المرور وبيانات العيادة من صفحة الإعدادات.</li>
+      <li>افتح <a href="index.php">صفحة الحجز</a> — تُنشأ قاعدة البيانات تلقائياً (وضع SQLite).</li>
+      <li>افتح <a href="admin/login.php">admin/login.php</a> — في أول مرة تظهر شاشة <strong>إنشاء حساب الإدارة</strong>: اكتب اسم المستخدم وكلمة مرور من 8 أحرف على الأقل، وبعدها تدخل اللوحة مباشرة. لا يوجد مستخدم افتراضي ولا كلمة مرور جاهزة في الحزمة.</li>
+      <li>عدّل بيانات العيادة من صفحة الإعدادات.</li>
       <li>لوضع MySQL: استورد <code>db/schema.mysql.sql</code> ثم اضبط <code>inc/config.php</code> على <code>db_driver = 'mysql'</code>.</li>
       <li><strong>احذف هذا الملف</strong> بعد الانتهاء.</li>
     </ol>

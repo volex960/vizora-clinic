@@ -100,6 +100,13 @@ $dows   = ['الأحد','الاثنين','الثلاثاء','الأربعاء','
 
 page_header('حجز موعد');
 ?>
+<?php if (vz_users_count() === 0): ?>
+<div class="card" style="border-inline-start:4px solid #c8892a; margin-bottom:18px">
+  <h2 style="font-size:18px; margin-bottom:6px">أول تشغيل: أنشئ حساب الإدارة</h2>
+  <p class="muted" style="margin-bottom:10px">لا يوجد حساب إدارة بعد. اضغط الزر لإنشاء حسابك (اسم مستخدم وكلمة مرور من 8 أحرف)، وبعدها تدخل لوحة الإدارة مباشرة.</p>
+  <a class="btn btn--primary" href="admin/setup.php">إنشاء حساب الإدارة</a>
+</div>
+<?php endif; ?>
 <?php flash_box(); ?>
 
 <section class="hero">

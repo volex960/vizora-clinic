@@ -65,6 +65,4 @@ INSERT IGNORE INTO hours (weekday,is_open,open_from,open_to) VALUES
  (3,1,'10:00:00','18:00:00'),(4,1,'10:00:00','18:00:00'),(5,0,'10:00:00','18:00:00'),
  (6,1,'10:00:00','18:00:00');
 
--- كلمة المرور الافتراضية: admin123  (غيّرها فوراً من صفحة الإعدادات)
-INSERT IGNORE INTO users (username,password_hash,display_name,created_at) VALUES
- ('admin','$2y$10$6sZQb2Yc1o0mQm3oXQ7YQe0n4Q1yq7XKQ9v1m0o5M4b3Q2y1Q0e6S','مدير العيادة',NOW());
+-- لا يوجد مستخدم افتراضي: أول حساب إدارة يُنشأ من admin/setup.php بعد التثبيت.

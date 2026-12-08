@@ -93,7 +93,34 @@ function vz_install_sqlite(PDO $pdo): void
         $st->execute([$d, $closed ? 0 : 1, '10:00', '18:00']);
     }
 
-    // حساب دخول افتراضي: admin / admin123 — يجب تغييره بعد التثبيت
-    $st = $pdo->prepare('INSERT INTO users (username, password_hash, display_name, created_at) VALUES (?,?,?,?)');
-    $st->execute(['admin', password_hash('admin123', PASSWORD_DEFAULT), 'مدير العيادة', $now]);
+    // لا يُشحن أي حساب جاهز: أول حساب إدارة يُنشئه المشتري من admin/setup.php
+    // على أول زيارة. لا يوجد مستخدم افتراضي ولا كلمة مرور افتراضية.
+}
+
+function vz_demo_mode(): bool
+{
+    $v = getenv('VZ_DEMO_MODE');
+    return $v !== false && $v !== '' && $v !== '0';
+}
+
+function vz_users_count(): int
+{
+    try {
+        return (int) db()->query('SELECT COUNT(*) FROM users')->fetchColumn();
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
+/**
+ * ينشئ أول حساب إدارة فقط، ويرفض لو كان هناك حساب موجود.
+ */
+function vz_create_first_user(string $username, string $password, string $display): bool
+{
+    if (vz_users_count() > 0) {
+        return false;
+    }
+    db()->prepare('INSERT INTO users (username, password_hash, display_name, created_at) VALUES (?,?,?,?)')
+        ->execute([$username, password_hash($password, PASSWORD_DEFAULT), $display, date('Y-m-d H:i:s')]);
+    return true;
 }

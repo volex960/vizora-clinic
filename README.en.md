@@ -31,11 +31,11 @@ PHP 8.0+, `pdo_sqlite` or `pdo_mysql`. No Composer, no Node.
 php -S 127.0.0.1:8000 -t .      # or upload to any PHP host
 ```
 
-Open `install.php` to check requirements, then the home page. The SQLite database and demo data are created automatically.
+Open `install.php` to check requirements, then open `admin/login.php`. The SQLite database is created automatically and the app shows a **first-run setup screen**: choose a username and a password of 8+ characters and you are signed in. No default user or password ships with the package, the setup screen disappears once an account exists, and there is no public sign-up route.
 
 For MySQL, import `db/schema.mysql.sql` and set `db_driver => 'mysql'` in `inc/config.php`.
 
-Default admin: `admin` / `admin123`. Change it from Settings immediately and delete `install.php`.
+Delete `install.php` after installing.
 
 ## Security
 
