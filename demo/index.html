@@ -39,7 +39,7 @@ const FILES = [
   'admin/index.php','admin/appointments.php','admin/hours.php','admin/services.php',
   'admin/settings.php','admin/login.php','admin/logout.php','admin/setup.php',
   'inc/config.php','inc/db.php','inc/helpers.php','inc/auth.php','inc/layout.php',
-  'db/schema.sqlite.sql','demo/entry.php'
+  'db/schema.sqlite.sql','demo/entry.php','demo/seed.php'
 ];
 const boot = document.getElementById('boot');
 const stage = document.getElementById('stage');
@@ -120,6 +120,8 @@ async function start() {
     await call('admin/setup.php', {}, 'POST', { csrf, username: 'demo', display_name: 'مدير العيادة', password: 'demo1234', password_confirm: 'demo1234' });
     r = await call('admin/index.php');
   }
+  await call('demo/seed.php');
+  r = await call('admin/index.php');
   if (r.errors) { boot.innerHTML = '<p class="err">' + r.errors.replace(/</g, '&lt;') + '</p>'; return; }
   show(r.text);
 }
@@ -147,6 +149,8 @@ document.getElementById('reload').addEventListener('click', async () => {
     await call('admin/setup.php', {}, 'POST', { csrf, username: 'demo', display_name: 'مدير العيادة', password: 'demo1234', password_confirm: 'demo1234' });
     r = await call('admin/index.php');
   }
+  await call('demo/seed.php');
+  r = await call('admin/index.php');
   show(r.text);
 });
 
