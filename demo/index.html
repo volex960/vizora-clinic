@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عيادة VIZORA — تجربة حيّة</title>
+<style>
+  :root{--ink:#10202b;--accent:#0f766e;--line:#dde5e1;--sand:#f2f5f3}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--sand);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,sans-serif;direction:rtl;text-align:right}
+  .bar{background:var(--ink);color:#eaf2f0;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+  .bar b{font-size:15px}
+  .bar button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 12px;font-family:inherit;font-size:14px;cursor:pointer}
+  .bar button.ghost{background:transparent;border:1px solid #3c5b57;color:#cfe3df}
+  .bar .sp{flex:1}
+  #stage{width:100%;height:calc(100vh - 96px);border:0;background:#fff;display:block}
+  #boot{padding:26px 18px;font-size:15px;color:#3f5754}
+  #boot .err{color:#b91c1c}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>عيادة VIZORA — تجربة حيّة</b>
+  <span class="sp"></span>
+  <button data-s="index.php">صفحة الحجز</button>
+  <button data-s="admin/index.php">لوحة الإدارة</button>
+  <button data-s="admin/appointments.php">المواعيد</button>
+  <button data-s="admin/services.php">الخدمات</button>
+  <button data-s="admin/hours.php">مواعيد العمل</button>
+  <button data-s="admin/settings.php">الإعدادات</button>
+  <button data-s="admin/login.php" class="ghost">شاشة الدخول</button>
+  <button id="reload" class="ghost">إعادة ضبط البيانات</button>
+</div>
+<div id="boot">جارٍ تشغيل PHP داخل المتصفح… (أول مرة قد تستغرق نصف دقيقة)</div>
+<iframe id="stage" title="التجربة" style="display:none"></iframe>
+<script type="module">
+const FILES = [
+  'index.php','confirm.php',
+  'admin/index.php','admin/appointments.php','admin/hours.php','admin/services.php',
+  'admin/settings.php','admin/login.php','admin/logout.php','admin/setup.php',
+  'inc/config.php','inc/db.php','inc/helpers.php','inc/auth.php','inc/layout.php',
+  'db/schema.sqlite.sql','demo/entry.php'
+];
+const boot = document.getElementById('boot');
+const stage = document.getElementById('stage');
+let php = null, css = '', js = '', current = 'admin/index.php';
+
+function resolve(base, href) {
+  const clean = (href || '').split('#')[0];
+  const q = clean.split('?')[1] || '';
+  const path = clean.split('?')[0];
+  if (!path) return { script: base, get: Object.fromEntries(new URLSearchParams(q)) };
+  const stack = path.startsWith('/') ? [] : base.split('/').slice(0, -1);
+  for (const part of path.split('/')) {
+    if (part === '' || part === '.') continue;
+    if (part === '..') stack.pop(); else stack.push(part);
+  }
+  return { script: stack.join('/'), get: Object.fromEntries(new URLSearchParams(q)) };
+}
+
+async function call(script, get = {}, method = 'GET', post = {}) {
+  current = script;
+  php.writeFile('/app/_req.json', JSON.stringify({ script, get, method, post }));
+  const res = await php.run({ scriptPath: '/app/demo/entry.php' });
+  let loc = res.headers && (res.headers.location || res.headers.Location);
+  if (Array.isArray(loc)) loc = loc[0];
+  if (loc && loc.indexOf('http') !== 0) {
+    const next = resolve(script, loc);
+    return call(next.script, next.get, 'GET', {});
+  }
+  return { text: res.text || '', errors: res.errors || '' };
+}
+
+function inline(inner) {
+  return inner
+    .replace(/<link rel="stylesheet" href="(?:\.\.\/)?assets\/app\.css">/g, '<style>' + css + '</style>')
+    .replace(/<script src="(?:\.\.\/)?assets\/app\.js"><\/script>/g, '<script>' + js + '<\/script>');
+}
+
+function show(out) {
+  const doc = inline(out) + `<script>
+    document.addEventListener('click', (ev) => {
+      const a = ev.target.closest('a');
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      if (!href || href.startsWith('http') || href.startsWith('#')) return;
+      ev.preventDefault();
+      parent.postMessage({ vizora: 'nav', href }, '*');
+    }, true);
+    document.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const data = {};
+      new FormData(ev.target).forEach((v, k) => data[k] = v);
+      parent.postMessage({ vizora: 'submit', href: ev.target.getAttribute('action') || '', data }, '*');
+    }, true);
+  <\/script>`;
+  stage.srcdoc = doc;
+  stage.style.display = 'block';
+  boot.style.display = 'none';
+}
+
+async function start() {
+  const { loadWebRuntime } = await import('https://cdn.jsdelivr.net/npm/@php-wasm/web@3.1.67/+esm');
+  const { PHP } = await import('https://cdn.jsdelivr.net/npm/@php-wasm/universal@3.1.67/+esm');
+  const runtime = await loadWebRuntime('8.2', { documentRoot: '/app' });
+  php = new PHP(runtime);
+  for (const d of ['/app', '/app/admin', '/app/inc', '/app/db', '/app/demo', '/app/assets']) php.mkdir(d);
+  for (const f of FILES) {
+    const res = await fetch('../' + f, { cache: 'no-cache' });
+    if (!res.ok) throw new Error('تعذّر تحميل ' + f);
+    php.writeFile('/app/' + f, await res.text());
+  }
+  css = await (await fetch('../assets/app.css', { cache: 'no-cache' })).text();
+  try { js = await (await fetch('../assets/app.js', { cache: 'no-cache' })).text(); } catch (e) { js = ''; }
+
+  boot.textContent = 'تجهيز البيانات…';
+  let r = await call('admin/index.php');
+  if (r.text.indexOf('password_confirm') !== -1) {
+    const csrf = (r.text.match(/name="csrf" value="([^"]+)"/) || [])[1] || '';
+    await call('admin/setup.php', {}, 'POST', { csrf, username: 'demo', display_name: 'مدير العيادة', password: 'demo1234', password_confirm: 'demo1234' });
+    r = await call('admin/index.php');
+  }
+  if (r.errors) { boot.innerHTML = '<p class="err">' + r.errors.replace(/</g, '&lt;') + '</p>'; return; }
+  show(r.text);
+}
+
+window.addEventListener('message', async (ev) => {
+  const d = ev.data || {};
+  if (d.vizora === 'nav') {
+    const next = resolve(current, d.href);
+    show((await call(next.script, next.get)).text);
+  } else if (d.vizora === 'submit') {
+    const next = resolve(current, d.href || current);
+    show((await call(next.script, next.get, 'POST', d.data)).text);
+  }
+});
+
+document.querySelectorAll('.bar button[data-s]').forEach((b) => {
+  b.addEventListener('click', async () => { show((await call(b.dataset.s)).text); });
+});
+document.getElementById('reload').addEventListener('click', async () => {
+  php.writeFile('/app/db/data.sqlite', '');
+  php.writeFile('/app/demo/_sess.json', '{}');
+  let r = await call('admin/index.php');
+  if (r.text.indexOf('password_confirm') !== -1) {
+    const csrf = (r.text.match(/name="csrf" value="([^"]+)"/) || [])[1] || '';
+    await call('admin/setup.php', {}, 'POST', { csrf, username: 'demo', display_name: 'مدير العيادة', password: 'demo1234', password_confirm: 'demo1234' });
+    r = await call('admin/index.php');
+  }
+  show(r.text);
+});
+
+start().catch((e) => {
+  boot.innerHTML = '<p class="err">تعذّر تشغيل التجربة: ' + (e && e.message ? e.message : e) + '</p>';
+});
+</script>
+</body>
+</html>
